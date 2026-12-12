@@ -1,0 +1,12 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html { background: #e7eef3; }
+body { @apply font-sans text-ink antialiased; }
+input, select, textarea { @apply w-full rounded-2xl border-0 bg-white px-4 py-2.5 text-sm outline-none ring-1 ring-black/10 focus:ring-2 focus:ring-ink; }
+input[type='checkbox'] { @apply h-4 !w-4 rounded accent-black ring-0; }
+input[type='file'] { @apply py-2 text-xs; }
+label.f { @apply mb-1 block text-xs font-medium text-black/55; }
+.hatch { background-image: repeating-linear-gradient(135deg, rgba(0,0,0,.55) 0 2px, transparent 2px 5px); }
+::selection { background: #b5f19b; }
