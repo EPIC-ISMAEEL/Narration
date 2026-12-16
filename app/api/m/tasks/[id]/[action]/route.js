@@ -1,8 +1,8 @@
-import { updateProgress, submitTask, reviewTask, raiseConcern } from '@/app/actions';
+import { updateProgress, submitTask, reviewTask, raiseConcern, updateTask } from '@/app/actions';
 import { json } from '@/lib/mobile';
 
 // Re-uses the same server actions (and permission checks) as the website.
-const ACTIONS = { progress: updateProgress, submit: submitTask, review: reviewTask, concern: raiseConcern };
+const ACTIONS = { progress: updateProgress, submit: submitTask, review: reviewTask, concern: raiseConcern, update: updateTask };
 
 export async function POST(req, { params }) {
   const { id, action } = await params;

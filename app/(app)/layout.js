@@ -1,19 +1,17 @@
-import { Suspense } from 'react';
 import Link from 'next/link';
 import { Bell } from 'lucide-react';
 import Sidebar from '@/components/Sidebar';
 import { Avatar } from '@/components/ui';
 import { requireUser } from '@/lib/auth';
 import { Notification } from '@/lib/models';
-import LoadingScreen from '@/components/LoadingScreen';
 
 export const dynamic = 'force-dynamic';
 
-async function AuthenticatedLayout({ children }) {
+export default async function AppLayout({ children }) {
   const user = await requireUser();
   const unread = await Notification.countDocuments({ user: user._id, read: false });
   return (
-    
+    <div className="p-2 md:p-4">
       <div className="mx-auto flex min-h-[calc(100vh-2rem)] max-w-[1500px] flex-col gap-3 rounded-[2.25rem] bg-paper p-2 md:flex-row md:p-3">
         <Sidebar role={user.role} />
         <main className="relative min-w-0 flex-1 p-2 md:p-5">
@@ -26,14 +24,6 @@ async function AuthenticatedLayout({ children }) {
           <div className="pt-12 md:pt-0">{children}</div>
         </main>
       </div>
-    
-  );
-}
-
-export default function AppLayout({ children }) {
-  return (
-    <Suspense fallback={<LoadingScreen variant="auth" />}>
-      <AuthenticatedLayout>{children}</AuthenticatedLayout>
-    </Suspense>
+    </div>
   );
 }

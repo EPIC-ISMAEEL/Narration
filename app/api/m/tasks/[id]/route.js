@@ -2,6 +2,7 @@ import { db } from '@/lib/db';
 import { Task } from '@/lib/models';
 import { getUser } from '@/lib/auth';
 import { json, unauth, taskCard } from '@/lib/mobile';
+import { deleteTask } from '@/app/actions';
 
 export async function GET(_req, { params }) {
   try {
@@ -20,6 +21,7 @@ export async function GET(_req, { params }) {
         canSubmit: isMine && ['To Do', 'In Progress', 'Rejected'].includes(t.status),
         canReview: isLeader && t.status === 'Submitted',
         canConcern: isMine && t.status !== 'Approved',
+        canEdit: (isLeader || isAdmin) && t.status !== 'Approved',
       },
       submissions: [...t.submissions].reverse().map((s) => ({ version: s.version, status: s.status, note: s.note, feedback: s.feedback, date: s.submittedAt, files: (s.files || []).map((f) => f.name) })),
       concerns: t.concerns.map((c) => ({ text: c.text, by: c.by?.name || '', resolved: c.resolved })),
@@ -27,4 +29,13 @@ export async function GET(_req, { params }) {
   } catch (e) {
     return json({ error: e.message }, 500);
   }
+}
+
+// DELETE
+export async function DELETE(_req, { params }) {
+  const { id } = await params;
+  const fd = new FormData();
+  fd.set('task', id);
+  const r = await deleteTask(null, fd);
+  return r?.error ? json({ error: r.error }, 400) : json({ ok: r?.ok || 'Deleted.' });
 }

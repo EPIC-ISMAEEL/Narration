@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
+    "firebase-admin": "^14.7.0",
     "jose": "^5.10.0",
     "lucide-react": "^1.89.0",
     "mongoose": "^8.24.13",

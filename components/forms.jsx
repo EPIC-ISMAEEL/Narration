@@ -5,12 +5,12 @@ import { cn } from '@/lib/utils';
 const Pending = createContext(false);
 
 // Wraps a server action: shows errors/warnings inline, keeps typed values on failure, clears on success.
-export function ActionForm({ action, children, className, keep }) {
+export function ActionForm({ action, children, className, keep, confirm }) {
   const [state, run, pending] = useActionState(action, {});
   const ref = useRef(null);
   useEffect(() => { if (state?.ok !== undefined && !keep) ref.current?.reset(); }, [state, keep]);
   return (
-    <form ref={ref} className={className} onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); startTransition(() => run(fd)); }}>
+    <form ref={ref} className={className} onSubmit={(e) => { e.preventDefault(); if (confirm && !window.confirm(confirm)) return; const fd = new FormData(e.currentTarget); startTransition(() => run(fd)); }}>
       <Pending.Provider value={pending}>{children}</Pending.Provider>
       {state?.error && <p className="mt-3 rounded-2xl bg-red-100 px-4 py-2 text-sm text-red-800">{state.error}</p>}
       {state?.warning && <p className="mt-3 rounded-2xl bg-amber-100 px-4 py-2 text-sm text-amber-900">{state.warning}</p>}

@@ -7,6 +7,7 @@ import { User, Project, Task, Message, Appraisal, PromotionCriteria, Notificatio
 import { getUser, createSession, destroySession } from '@/lib/auth';
 import { loadCheck } from '@/lib/queries';
 import { seedDemo } from '@/lib/seed';
+import { pushTo } from '@/lib/push';
 import { SCORE_KEYS } from '@/lib/utils';
 
 const str = (fd, k) => (fd.get(k) || '').toString().trim();
@@ -35,7 +36,9 @@ async function me(roles) {
 const log = (u, action, entity, detail) => AuditLog.create({ user: u._id, action, entity, detail });
 async function notify(ids, text, href = '/notifications') {
   const users = [...new Set(ids.filter(Boolean).map(String))];
-  if (users.length) await Notification.insertMany(users.map((user) => ({ user, text, href })));
+  if (!users.length) return;
+  await Notification.insertMany(users.map((user) => ({ user, text, href })));
+  await pushTo(users, text, href).catch(() => {}); // phone push; never blocks the action
 }
 const admins = async () => (await User.find({ role: 'admin', active: true }).select('_id').lean()).map((a) => a._id);
 
@@ -222,6 +225,42 @@ export const reassignTask = safe(async (fd) => {
   await notify([a._id, prev], `Task “${t.title}” was reassigned.`, `/tasks/${t._id}`);
   await log(u, 'task reassigned', 'Task', `${t.code} → ${a.name}: ${str(fd, 'reason')}`);
   return ok('Task reassigned.');
+});
+
+export const updateTask = safe(async (fd) => {
+  const u = await me(['leader', 'admin']);
+  const t = await Task.findById(str(fd, 'task'));
+  if (!t) return { error: 'Task not found.' };
+  await ownProject(u, t.project);
+  if (t.status === 'Approved') return { error: 'Approved tasks are locked for the record.' };
+  const hours = num(fd, 'estimatedHours', t.estimatedHours);
+  if (hours !== t.estimatedHours) {
+    const a = await User.findById(t.assignee);
+    const total = await loadCheck(t.assignee, hours, t._id);
+    if (total > a.capacity && !fd.get('override')) return { warning: `${a.name} would carry ${total}h against a ${a.capacity}h capacity. Tick “Save anyway” to continue.` };
+  }
+  if (!str(fd, 'title')) return { error: 'A task needs a title.' };
+  Object.assign(t, { title: str(fd, 'title'), description: str(fd, 'description'), expectedOutcome: str(fd, 'expectedOutcome'), priority: str(fd, 'priority') || t.priority, estimatedHours: hours });
+  t.history.push({ by: u._id, text: 'Task details edited' });
+  await t.save();
+  await notify([t.assignee], `“${t.title}” was updated.`, `/tasks/${t._id}`);
+  await log(u, 'task updated', 'Task', t.code);
+  return ok('Task updated.');
+});
+
+export const deleteTask = safe(async (fd) => {
+  const u = await me(['leader', 'admin']);
+  const t = await Task.findById(str(fd, 'task'));
+  if (!t) return { error: 'Task not found.' };
+  await ownProject(u, t.project);
+  if (t.status === 'Approved') return { error: 'Approved tasks are kept for the record and cannot be deleted.' };
+  await Task.findByIdAndDelete(t._id);
+  await Message.deleteMany({ scope: 'task', ref: t._id });
+  await notify([t.assignee], `“${t.title}” was removed.`, '/tasks');
+  await log(u, 'task deleted', 'Task', `${t.code} ${t.title}`);
+  revalidatePath('/', 'layout');
+  if (str(fd, 'redirect')) redirect(str(fd, 'redirect'));
+  return { ok: 'Task deleted.' };
 });
 
 export const updateProgress = safe(async (fd) => {

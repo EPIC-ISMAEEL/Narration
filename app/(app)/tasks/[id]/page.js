@@ -9,7 +9,7 @@ import { PageHeader, Card, Badge, Bar, Field, FileLinks, Empty } from '@/compone
 import { ActionForm, Submit } from '@/components/forms';
 import Chat from '@/components/Chat';
 import Extensions from '@/components/Extensions';
-import { updateProgress, submitTask, reviewTask, raiseConcern, resolveConcern, reassignTask } from '../../../actions';
+import { updateProgress, submitTask, reviewTask, raiseConcern, resolveConcern, reassignTask, updateTask, deleteTask } from '../../../actions';
 
 export default async function TaskPage({ params }) {
   const user = await requireUser();
@@ -92,6 +92,26 @@ export default async function TaskPage({ params }) {
             {isMine && t.status !== 'Approved' && (
               <ActionForm action={raiseConcern} className="mt-3 space-y-2"><input type="hidden" name="task" value={t._id} /><Field label="Workload concern or question"><textarea name="text" rows={2} /></Field><Submit variant="light">Send to leader</Submit></ActionForm>)}
           </Card>
+          {(isLeader || isAdmin) && t.status !== 'Approved' && (
+            <Card>
+              <p className="mb-3 font-medium">Edit task</p>
+              <ActionForm action={updateTask} className="space-y-2" keep>
+                <input type="hidden" name="task" value={t._id} />
+                <Field label="Title"><input name="title" defaultValue={t.title} required /></Field>
+                <Field label="Description"><textarea name="description" rows={2} defaultValue={t.description} /></Field>
+                <Field label="Expected outcome"><input name="expectedOutcome" defaultValue={t.expectedOutcome} /></Field>
+                <div className="grid grid-cols-2 gap-2">
+                  <Field label="Hours"><input type="number" name="estimatedHours" min="0" step="0.5" defaultValue={t.estimatedHours} /></Field>
+                  <Field label="Priority"><select name="priority" defaultValue={t.priority}>{['Low', 'Medium', 'High', 'Critical'].map((x) => <option key={x}>{x}</option>)}</select></Field>
+                </div>
+                <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="override" /> Save anyway if over capacity</label>
+                <Submit variant="light">Save changes</Submit>
+              </ActionForm>
+              <ActionForm action={deleteTask} confirm="Delete this task for good? This cannot be undone." className="mt-3 border-t border-black/10 pt-3">
+                <input type="hidden" name="task" value={t._id} /><input type="hidden" name="redirect" value="/tasks" />
+                <Submit variant="red">Delete task</Submit>
+              </ActionForm>
+            </Card>)}
           {isLeader && t.status !== 'Approved' && (
             <Card>
               <p className="mb-3 font-medium">Reassign</p>
