@@ -11,7 +11,7 @@ export default async function AppLayout({ children }) {
   const user = await requireUser();
   const unread = await Notification.countDocuments({ user: user._id, read: false });
   return (
-    <div className="p-2 md:p-4">
+    
       <div className="mx-auto flex min-h-[calc(100vh-2rem)] max-w-[1500px] flex-col gap-3 rounded-[2.25rem] bg-paper p-2 md:flex-row md:p-3">
         <Sidebar role={user.role} />
         <main className="relative min-w-0 flex-1 p-2 md:p-5">
@@ -24,6 +24,6 @@ export default async function AppLayout({ children }) {
           <div className="pt-12 md:pt-0">{children}</div>
         </main>
       </div>
-    </div>
+    
   );
 }
